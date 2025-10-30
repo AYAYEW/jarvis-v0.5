@@ -15,28 +15,28 @@ export async function POST(req: NextRequest) {
     return NextResponse.json({ reply: "Say something and I’ll help 🙂", citations: [] });
   }
 
-  // --- MEMORY: match remember/save/note ANYWHERE in the message ---
-  const mem = userText.match(/\b(remember|save|note)\b(.*)$/i);
-  if (mem) {
-    let fact = (mem[2] || "").trim();
-    fact = fact.replace(/^that\b\s*/i, "").replace(/^[,:-]\s*/, "");
-    if (!fact) return NextResponse.json({ reply: "What should I remember?" });
+// --- MEMORY: robust match for remember/save/note (with common typos) ---
+const m = userText.match(/\b(remember|remeber|rememeber|rember|remind|save|note)\b\s*(that\b)?\s*(.+)$/i);
+if (m) {
+  const fact = (m[3] || "").trim().replace(/^[,.:;-]\s*/, "");
+  if (!fact) return NextResponse.json({ reply: "What should I remember?" });
 
-    const r = await fetch(new URL("/api/rag/memory/add", origin), {
-      method: "POST",
-      headers: { "Content-Type": "application/json" },
-      body: JSON.stringify({ text: fact }),
-    });
+  const r = await fetch(new URL("/api/rag/memory/add", origin), {
+    method: "POST",
+    headers: { "Content-Type": "application/json" },
+    body: JSON.stringify({ text: fact }),
+  });
 
-    if (!r.ok) {
-      const err = await r.text();
-      console.error("MEMORY ADD FAILED:", r.status, err);
-      return NextResponse.json({ reply: "Memory save failed." }, { status: 500 });
-    }
-    const saved = await r.text();
-    console.log("MEMORY ADD RESP:", r.status, saved);
-    return NextResponse.json({ reply: "Got it — saved to memory." });
+  if (!r.ok) {
+    const err = await r.text();
+    console.error("MEMORY ADD FAILED:", r.status, err);
+    return NextResponse.json({ reply: "Memory save failed." }, { status: 500 });
   }
+  const saved = await r.text();
+  console.log("MEMORY ADD RESP:", r.status, saved);
+  return NextResponse.json({ reply: "Got it — saved to memory." });
+}
+
 
   // --- RAG query (strict JSON plumbing + logs) ---
   let reply = "Sorry, no answer.";
