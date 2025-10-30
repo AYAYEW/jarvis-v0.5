@@ -39,21 +39,47 @@ export default function ChatPage() {
   async function send(text?: string) {
     const msg = (text ?? input).trim();
     if (!msg) return;
+
+    // show user message immediately
     setInput("");
     setMessages((m) => [...m, { role: "user", text: msg }]);
     setLoading(true);
+
     try {
       const res = await fetch("/api/brain/chat", {
         method: "POST",
         headers: { "Content-Type": "application/json" },
-        body: JSON.stringify({ message: msg }),
+        // IMPORTANT: backend expects { text }, not { message }
+        body: JSON.stringify({ text: msg }),
       });
-      const data = await res.json();
-      const answer: string = data.answer || data.draftAnswer || "Sorry, no answer.";
-      const sources: string[] = data.sources || [];
+
+      // Try to parse JSON safely
+      let data: any = {};
+      try {
+        data = await res.json();
+      } catch {
+        data = {};
+      }
+
+      // Prefer .reply (your API), but gracefully fall back to .answer/.draftAnswer
+      const answer: string =
+        (typeof data?.reply === "string" && data.reply) ||
+        (typeof data?.answer === "string" && data.answer) ||
+        (typeof data?.draftAnswer === "string" && data.draftAnswer) ||
+        "Sorry, no answer.";
+
+      // Normalize sources/citations if present
+      const sources: string[] =
+        Array.isArray(data?.sources)
+          ? data.sources
+          : Array.isArray(data?.citations)
+          ? data.citations.map((c: any) => String(c?.source ?? "")).filter(Boolean)
+          : [];
+
       setMessages((m) => [...m, { role: "assistant", text: answer, sources }]);
       tts(answer);
     } catch (e: any) {
+      console.error("Chat fetch error:", e);
       setMessages((m) => [...m, { role: "assistant", text: "Error talking to brain API." }]);
     } finally {
       setLoading(false);
