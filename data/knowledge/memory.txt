@@ -6,3 +6,6 @@
 - 2025-10-29T19:34:01.352Z the last 3 meseges
 - 2025-10-30T07:36:04.230Z I like strawberries
 - 2025-10-30T07:36:31.455Z pizza
+- 2025-10-30T08:10:31.545Z I like pizza with mushrooms
+- 2025-10-30T08:17:13.622Z I like pizza
+- 2025-10-30T08:31:16.448Z that i like strawberries
